@@ -2128,18 +2128,31 @@ pixel_checker_split_pixel (const pixel_checker_t *checker,
 	    uint8_t  b[4];
     } value;
     const float *f;
+    const uint16_t *u16;
 
     if (PIXMAN_FORMAT_TYPE (checker->format) == PIXMAN_TYPE_RGBA_FLOAT)
     {
-	f    = (const float *)pixel;
-	u->r = f[0];
-	u->g = f[1];
-	u->b = f[2];
-	if (checker->format == PIXMAN_rgba_float)
-	    u->a = f[3];
+	if (checker->format == PIXMAN_rgba_float16)
+	{
+	    u16  = (const uint16_t *)pixel;
+	    u->r = convert_half_to_float (u16[0]);
+	    u->g = convert_half_to_float (u16[1]);
+	    u->b = convert_half_to_float (u16[2]);
+	    u->a = convert_half_to_float (u16[3]);
+	    return;
+	}
 	else
-	    u->a = 0.0;
-	return;
+	{
+	    f    = (const float *)pixel;
+	    u->r = f[0];
+	    u->g = f[1];
+	    u->b = f[2];
+	    if (checker->format == PIXMAN_rgba_float)
+		u->a = f[3];
+	    else
+		u->a = 0.0;
+	    return;
+	}
     }
 
     value.u = 0;
@@ -2184,7 +2197,8 @@ pixel_checker_convert_pixel_to_color (const pixel_checker_t *checker,
 
     if (PIXMAN_FORMAT_TYPE (checker->format) == PIXMAN_TYPE_RGBA_FLOAT)
     {
-	if (checker->format == PIXMAN_rgba_float)
+	if (checker->format == PIXMAN_rgba_float ||
+	    checker->format == PIXMAN_rgba_float16)
 	    color->a = u.a;
 	else
 	    color->a = 1.0;
@@ -2234,7 +2248,8 @@ pixel_checker_convert_pixel_to_string (const pixel_checker_t *checker,
     if (PIXMAN_FORMAT_TYPE (checker->format) == PIXMAN_TYPE_RGBA_FLOAT)
     {
 	f = (const float *)pixel;
-	if (checker->format == PIXMAN_rgba_float)
+	if (checker->format == PIXMAN_rgba_float ||
+	    checker->format == PIXMAN_rgba_float16)
 	    snprintf (buf, len, "%.8f,%.8f,%.8f,%.8f", f[0], f[1], f[2], f[3]);
 	else
 	    snprintf (buf, len, "%.8f,%.8f,%.8f", f[0], f[1], f[2]);
